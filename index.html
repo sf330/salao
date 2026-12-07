@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salão — Agende pelo Telegram</title>
+<meta name="description" content="Cortes de cabelo e barba">
+<meta property="og:title" content="Salão">
+<meta property="og:description" content="Agende seu horário pelo Telegram, 24 horas por dia.">
+<style>
+:root{--fundo:#f7f3ef;--cartao:#fff;--texto:#2b2723;--suave:#7a716a;--marca:#8a5a44;--marca2:#b07a5e;--borda:#ebe4dd;--tg:#229ED9}
+@media (prefers-color-scheme:dark){:root{--fundo:#1c1917;--cartao:#26221f;--texto:#f2ede8;--suave:#b3aaa2;--borda:#3a3430}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--fundo);color:var(--texto)}
+.topo{background:linear-gradient(135deg,var(--marca),var(--marca2));color:#fff;padding:48px 16px 72px;text-align:center}
+.topo h1{margin:0 0 8px;font-size:2rem;letter-spacing:-.01em}.topo p{margin:0 auto;max-width:520px;opacity:.92}
+main{max-width:640px;margin:-48px auto 0;padding:0 16px 40px}
+.cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:16px;padding:20px;margin-bottom:16px}
+.agendar{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--tg);color:#fff;text-decoration:none;font-weight:700;font-size:1.1rem;padding:16px;border-radius:12px}
+.agendar svg{width:24px;height:24px;fill:#fff}
+.nota{text-align:center;color:var(--suave);font-size:.9rem;margin:10px 0 0}
+h2{font-size:1.1rem;margin:0 0 12px}
+.servico{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--borda)}
+.servico:first-of-type{border-top:0}.servico small{display:block;color:var(--suave)}.preco{font-weight:700;white-space:nowrap}
+.info{display:grid;grid-template-columns:auto 1fr;gap:6px 12px}.info dt{color:var(--suave)}.info dd{margin:0}
+iframe{width:100%;height:220px;border:0;border-radius:12px;margin-top:12px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.links a{flex:1;min-width:140px;text-align:center;padding:10px;border:1px solid var(--borda);border-radius:10px;color:var(--texto);text-decoration:none}
+footer{text-align:center;color:var(--suave);font-size:.85rem}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Salão</h1>
+  <p>Cortes de cabelo e barba</p>
+</header>
+<main>
+  <section class="cartao">
+    <a class="agendar" href="https://t.me/sergioluisal_bot?start=site">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 15.3l-.4 5.3c.6 0 .8-.2 1.1-.5l2.6-2.5 5.4 4c1 .5 1.7.3 2-1L24 3.9c.4-1.6-.6-2.3-1.7-1.9L1.2 10.1c-1.5.6-1.5 1.4-.3 1.8l5.4 1.7L18.8 5.7c.6-.4 1.1-.2.7.2"/></svg>
+      Agendar pelo Telegram
+    </a>
+    <p class="nota">Nossa assistente virtual mostra os horários livres e confirma na hora.<br>Você pode escrever ou mandar áudio.</p>
+  </section>
+
+  
+  <section class="cartao">
+    <h2>Serviços</h2>
+    
+    <div class="servico"><div>Coloração<small>120 min</small></div><div class="preco">R$ 180,00</div></div>
+    
+    <div class="servico"><div>Corte feminino<small>60 min</small></div><div class="preco">R$ 80,00</div></div>
+    
+    <div class="servico"><div>Corte masculino<small>30 min</small></div><div class="preco">R$ 45,00</div></div>
+    
+    <div class="servico"><div>Escova<small>45 min</small></div><div class="preco">R$ 60,00</div></div>
+    
+  </section>
+  
+
+  <section class="cartao">
+    <h2>Horário e local</h2>
+    <dl class="info">
+      <dt>Dias</dt><dd>Segunda a Sábado</dd>
+      <dt>Horário</dt><dd>09:00 às 19:00</dd>
+      <dt>Endereço</dt><dd>Avenida Luiz Eduardo Toledo Prado, 3405</dd>
+      <dt>Telefone</dt><dd>(16) 9 8115-5809</dd>
+    </dl>
+    <iframe src="https://www.google.com/maps?q=Avenida+Luiz+Eduardo+Toledo+Prado%2C+3405&amp;output=embed" loading="lazy" title="Mapa"></iframe>
+    <div class="links">
+      <a href="https://www.google.com/maps/search/?api=1&amp;query=Avenida+Luiz+Eduardo+Toledo+Prado%2C+3405" target="_blank" rel="noopener">Como chegar</a>
+      
+      <a href="https://wa.me/5516981155809" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </section>
+
+  <footer>Agendamento 24h pelo Telegram · @sergioluisal_bot</footer>
+</main>
+</body>
+</html>
