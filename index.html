@@ -6,6 +6,12 @@
 <title>Salão — Agende pelo Telegram</title>
 <meta name="description" content="Cortes de cabelo e barba">
 <meta property="og:title" content="Salão">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#8a5a44">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salão">
 <meta property="og:description" content="Agende seu horário pelo Telegram, 24 horas por dia.">
 <style>
 :root{--fundo:#f7f3ef;--cartao:#fff;--texto:#2b2723;--suave:#7a716a;--marca:#8a5a44;--marca2:#b07a5e;--borda:#ebe4dd;--tg:#229ED9}
@@ -49,6 +55,11 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
 .acoes a{display:block;text-align:center;padding:12px;border:1px solid var(--borda);border-radius:12px;color:var(--texto);text-decoration:none}
 .acoes a.tg{background:var(--tg);color:#fff;border-color:var(--tg)}
 .carregando{color:var(--suave)}
+#instalar{display:none;align-items:center;gap:12px}
+#instalar img{width:44px;height:44px;border-radius:10px}
+#instalar .txt{flex:1;font-size:.95rem}
+#instalar button{padding:10px 14px;border:0;border-radius:10px;background:var(--marca);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#instalar .fechar{background:none;color:var(--suave);padding:6px}
 
 </style>
 </head>
@@ -73,6 +84,13 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
     <div id="tela"><p class="carregando">Carregando serviços...</p></div>
   </section>
   
+
+  <section class="cartao" id="instalar" aria-live="polite">
+    <img src="icone-192.png" alt="">
+    <div class="txt"><strong>Instale o app do Salão</strong><br><span id="instalar-dica">Agende com um toque, direto da tela inicial.</span></div>
+    <button id="instalar-botao" type="button">Instalar</button>
+    <button class="fechar" id="instalar-fechar" type="button" aria-label="Fechar">✕</button>
+  </section>
 
   
   <section class="cartao">
@@ -108,6 +126,32 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
   <footer>Agendamento 24h pelo Telegram · @sergioluisal_bot</footer>
 </main>
 
+<script>
+(function () {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const caixa = document.getElementById("instalar"), botao = document.getElementById("instalar-botao");
+  const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let dispensou = false;
+  try { dispensou = localStorage.getItem("instalar-fechado") === "1"; } catch (e) {}
+  if (instalado || dispensou) return;
+  document.getElementById("instalar-fechar").addEventListener("click", () => {
+    caixa.style.display = "none";
+    try { localStorage.setItem("instalar-fechado", "1"); } catch (e) {}
+  });
+  let pedido = null;
+  addEventListener("beforeinstallprompt", e => {   // Android / Chrome
+    e.preventDefault(); pedido = e; caixa.style.display = "flex";
+  });
+  botao.addEventListener("click", async () => {
+    if (!pedido) return;
+    pedido.prompt(); await pedido.userChoice; pedido = null; caixa.style.display = "none";
+  });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {  // iPhone: o Safari não tem botão automático
+    document.getElementById("instalar-dica").textContent = "Toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.";
+    botao.style.display = "none"; caixa.style.display = "flex";
+  }
+})();
+</script>
 
 <script>
 (function () {
