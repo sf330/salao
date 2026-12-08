@@ -26,6 +26,30 @@ iframe{width:100%;height:220px;border:0;border-radius:12px;margin-top:12px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .links a{flex:1;min-width:140px;text-align:center;padding:10px;border:1px solid var(--borda);border-radius:10px;color:var(--texto);text-decoration:none}
 footer{text-align:center;color:var(--suave);font-size:.85rem}
+.secundario{display:block;text-align:center;margin-top:10px;padding:14px;border-radius:12px;background:var(--marca);color:#fff;text-decoration:none;font-weight:700}
+#agendar-site h2{display:flex;align-items:center;gap:8px}
+.passo{font-size:.8rem;color:var(--suave);font-weight:400}
+.prof{margin:14px 0 6px;font-weight:700}
+.opcoes{display:grid;gap:8px}
+.op{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--borda);border-radius:12px;background:var(--fundo);color:var(--texto);font:inherit;cursor:pointer}
+.op:hover,.op:focus-visible{border-color:var(--marca);outline:none}
+.grade3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{padding:12px 6px;border:1px solid var(--borda);border-radius:12px;background:var(--fundo);color:var(--texto);font:inherit;font-weight:600;cursor:pointer}
+.chip:hover,.chip:focus-visible{border-color:var(--marca);outline:none}
+.voltar{background:none;border:0;color:var(--marca);font:inherit;cursor:pointer;padding:0;margin-bottom:10px}
+.resumo{background:var(--fundo);border-radius:12px;padding:12px;margin-bottom:12px}
+#agendar-site label{display:block;margin-bottom:10px;color:var(--suave);font-size:.9rem}
+#agendar-site input{display:block;width:100%;margin-top:4px;padding:12px;font:inherit;border:1px solid var(--borda);border-radius:10px;background:var(--fundo);color:var(--texto)}
+.armadilha{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.confirmar{width:100%;padding:14px;border:0;border-radius:12px;background:var(--marca);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.confirmar:disabled{opacity:.6}
+.erro{color:#b3261e;margin:8px 0 0}
+.ok-icone{font-size:2.4rem;text-align:center}
+.acoes{display:grid;gap:8px;margin-top:12px}
+.acoes a{display:block;text-align:center;padding:12px;border:1px solid var(--borda);border-radius:12px;color:var(--texto);text-decoration:none}
+.acoes a.tg{background:var(--tg);color:#fff;border-color:var(--tg)}
+.carregando{color:var(--suave)}
+
 </style>
 </head>
 <body>
@@ -39,8 +63,16 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 15.3l-.4 5.3c.6 0 .8-.2 1.1-.5l2.6-2.5 5.4 4c1 .5 1.7.3 2-1L24 3.9c.4-1.6-.6-2.3-1.7-1.9L1.2 10.1c-1.5.6-1.5 1.4-.3 1.8l5.4 1.7L18.8 5.7c.6-.4 1.1-.2.7.2"/></svg>
       Agendar pelo Telegram
     </a>
+    <a class="secundario" href="#agendar-site">📅 Agendar aqui no site</a>
     <p class="nota">Nossa assistente virtual mostra os horários livres e confirma na hora.<br>Você pode escrever ou mandar áudio.</p>
   </section>
+
+  
+  <section class="cartao" id="agendar-site" aria-live="polite">
+    <h2>Agendar aqui no site <span class="passo" id="passo"></span></h2>
+    <div id="tela"><p class="carregando">Carregando serviços...</p></div>
+  </section>
+  
 
   
   <section class="cartao">
@@ -75,5 +107,111 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
 
   <footer>Agendamento 24h pelo Telegram · @sergioluisal_bot</footer>
 </main>
+
+
+<script>
+(function () {
+  const API = "https://servidor.tail7ee50a.ts.net";
+  const tela = document.getElementById("tela"), passo = document.getElementById("passo");
+  const estado = {};
+  const el = (tag, props = {}, filhos = []) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "onclick") e.addEventListener("click", v); else if (k === "texto") e.textContent = v; else e.setAttribute(k, v);
+    }
+    for (const f of [].concat(filhos)) e.append(f);
+    return e;
+  };
+  const mostrar = (n, ...itens) => { passo.textContent = n ? `· passo ${n} de 4` : ""; tela.replaceChildren(...itens); };
+  const erro = msg => el("p", { class: "erro", texto: msg });
+  async function api(caminho, opcoes) {
+    const r = await fetch(API + caminho, opcoes);
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(dados.erro || "Não foi possível falar com o salão agora.");
+    return dados;
+  }
+  const voltar = (texto, fn) => el("button", { class: "voltar", texto: "‹ " + texto, onclick: fn });
+  const resumo = () => el("div", { class: "resumo" }, [
+    el("strong", { texto: estado.servico.nome }), ` com ${estado.prof.nome} · ${estado.servico.preco_txt}`,
+    estado.rotulo ? el("div", { texto: `${estado.rotulo}${estado.hora ? " às " + estado.hora : ""}` }) : ""]);
+
+  async function servicos() {
+    try {
+      const d = await api("/api/catalogo");
+      const itens = [];
+      for (const p of d.profissionais) {
+        itens.push(el("div", { class: "prof", texto: `Profissional (${p.nome})` }));
+        itens.push(el("div", { class: "opcoes" }, p.servicos.map((s, i) => el("button", { class: "op", onclick: () => {
+          estado.prof = p; estado.servico = s; estado.rotulo = estado.hora = null; dias(); } },
+          [el("span", { texto: `${i + 1} ${s.nome}` }), el("strong", { texto: s.preco_txt })]))));
+      }
+      mostrar(1, ...itens);
+    } catch (e) { mostrar(0, erro(e.message)); }
+  }
+  async function dias() {
+    mostrar(2, resumo(), el("p", { class: "carregando", texto: "Buscando dias com vaga..." }));
+    try {
+      const d = await api(`/api/dias?profissional_id=${estado.prof.id}&servico_id=${estado.servico.id}`);
+      const corpo = d.dias.length ? el("div", { class: "grade3" }, d.dias.map(x => el("button", { class: "chip", texto: x.rotulo,
+        onclick: () => { estado.data = x.data; estado.rotulo = x.rotulo; horarios(); } })))
+        : el("p", { texto: "Sem horários livres nos próximos dias. 😕" });
+      mostrar(2, voltar("Serviços", servicos), resumo(), el("p", { texto: "📅 Escolha o dia:" }), corpo);
+    } catch (e) { mostrar(2, voltar("Serviços", servicos), erro(e.message)); }
+  }
+  async function horarios() {
+    estado.hora = null;
+    mostrar(3, resumo(), el("p", { class: "carregando", texto: "Buscando horários..." }));
+    try {
+      const d = await api(`/api/horarios?profissional_id=${estado.prof.id}&servico_id=${estado.servico.id}&data=${estado.data}`);
+      const corpo = d.horarios.length ? el("div", { class: "grade3" }, d.horarios.map(h => el("button", { class: "chip", texto: h,
+        onclick: () => { estado.hora = h; dados(); } })))
+        : el("p", { texto: "Esse dia acabou de lotar. Escolha outro." });
+      mostrar(3, voltar("Dias", dias), resumo(), el("p", { texto: "🕐 Escolha o horário:" }), corpo);
+    } catch (e) { mostrar(3, voltar("Dias", dias), erro(e.message)); }
+  }
+  function dados() {
+    const nome = el("input", { name: "nome", autocomplete: "name", required: "", maxlength: "60" });
+    const tel = el("input", { name: "telefone", type: "tel", autocomplete: "tel", inputmode: "tel", required: "", placeholder: "(11) 99999-9999" });
+    const armadilha = el("input", { name: "site", tabindex: "-1", autocomplete: "off" });
+    const msg = el("div");
+    const botao = el("button", { class: "confirmar", type: "submit", texto: "✅ Confirmar agendamento" });
+    try { const s = JSON.parse(localStorage.getItem("cliente") || "{}"); nome.value = s.nome || ""; tel.value = s.tel || ""; } catch (e) {}
+    const form = el("form", {}, [
+      el("label", {}, ["Seu nome", nome]), el("label", {}, ["Seu WhatsApp / telefone", tel]),
+      el("div", { class: "armadilha", "aria-hidden": "true" }, [el("label", {}, ["Site", armadilha])]), botao, msg]);
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault(); botao.disabled = true; botao.textContent = "Confirmando..."; msg.replaceChildren();
+      try {
+        const r = await api("/api/agendar", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ servico_id: estado.servico.id, profissional_id: estado.prof.id, data: estado.data,
+                                 hora: estado.hora, nome: nome.value, telefone: tel.value, site: armadilha.value }) });
+        try { localStorage.setItem("cliente", JSON.stringify({ nome: nome.value, tel: tel.value })); } catch (e) {}
+        sucesso(r);
+      } catch (e) { msg.replaceChildren(erro(e.message)); botao.disabled = false; botao.textContent = "✅ Confirmar agendamento"; }
+    });
+    mostrar(4, voltar("Horários", horarios), resumo(), form);
+  }
+  function sucesso(r) {
+    const titulo = `${r.servico} - ${r.salao}`;
+    const google = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(titulo) +
+      `&dates=${r.inicio_utc}/${r.fim_utc}&location=` + encodeURIComponent(r.local) + "&details=" + encodeURIComponent("Agendamento #" + r.id);
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//agendamento//PT", "BEGIN:VEVENT", `UID:ag${r.id}@agendamento`,
+      `DTSTAMP:${r.inicio_utc}`, `DTSTART:${r.inicio_utc}`, `DTEND:${r.fim_utc}`, `SUMMARY:${titulo}`, `LOCATION:${r.local}`,
+      "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Lembrete", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const acoes = [];
+    if (r.link_telegram) acoes.push(el("a", { class: "tg", href: r.link_telegram, texto: "🔔 Receber lembrete pelo Telegram" }));
+    acoes.push(el("a", { href: google, target: "_blank", rel: "noopener", texto: "📅 Adicionar ao Google Agenda" }));
+    acoes.push(el("a", { href: "data:text/calendar;charset=utf-8," + encodeURIComponent(ics), download: `agendamento-${r.id}.ics`,
+                         texto: "🍎 Adicionar à agenda do celular" }));
+    acoes.push(el("a", { href: "#agendar-site", texto: "Fazer outro agendamento", onclick: ev => { ev.preventDefault(); servicos(); } }));
+    mostrar(0, el("div", { class: "ok-icone", texto: "✅" }),
+      el("p", { style: "text-align:center" }, [el("strong", { texto: "Agendamento confirmado!" }), el("br"),
+        `${r.servico} · ${r.quando} · ${r.preco}`, el("br"), el("small", { texto: `Número do agendamento: #${r.id}` })]),
+      el("div", { class: "acoes" }, acoes));
+  }
+  servicos();
+})();
+</script>
+
 </body>
 </html>
