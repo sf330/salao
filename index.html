@@ -60,6 +60,24 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
 #instalar .txt{flex:1;font-size:.95rem}
 #instalar button{padding:10px 14px;border:0;border-radius:10px;background:var(--marca);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #instalar .fechar{background:none;color:var(--suave);padding:6px}
+dialog#guia{border:0;border-radius:18px;padding:0;max-height:calc(100dvh - 24px);overflow:auto;width:min(440px,calc(100% - 24px));background:var(--cartao);color:var(--texto)}
+dialog#guia::backdrop{background:rgba(0,0,0,.45)}
+.guia-topo{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 0}
+.guia-topo h3{margin:0;font-size:1.15rem}
+.guia-topo button{background:none;border:0;font-size:1.3rem;color:var(--suave);cursor:pointer}
+.abas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 18px 0;background:var(--fundo);padding:4px;border-radius:12px}
+.abas button{padding:10px;border:0;border-radius:9px;background:none;color:var(--texto);font:inherit;font-weight:600;cursor:pointer}
+.abas button[aria-selected=true]{background:var(--cartao);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.guia-corpo{padding:14px 18px 18px}
+.guia-corpo ol{margin:0;padding:0;list-style:none;counter-reset:p}
+.guia-corpo li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--borda)}
+.guia-corpo li:first-child{border-top:0}
+.guia-corpo li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:50%;background:var(--marca);color:#fff;font-weight:700;display:grid;place-items:center}
+.icone-inline{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:1px solid var(--borda);border-radius:7px;background:var(--fundo);font-weight:700;vertical-align:middle}
+.aviso-app{background:#fff4e5;color:#7a4b00;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.92rem}
+@media (prefers-color-scheme:dark){.aviso-app{background:#3d2e14;color:#ffd99a}}
+.instalar-ja{width:100%;padding:13px;border:0;border-radius:12px;background:var(--marca);color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-bottom:12px}
+.guia-final{color:var(--suave);font-size:.9rem;margin:10px 0 0}
 
 </style>
 </head>
@@ -91,6 +109,42 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
     <button id="instalar-botao" type="button">Instalar</button>
     <button class="fechar" id="instalar-fechar" type="button" aria-label="Fechar">✕</button>
   </section>
+
+  <dialog id="guia" aria-labelledby="guia-titulo">
+    <div class="guia-topo">
+      <h3 id="guia-titulo">📲 Como instalar o app</h3>
+      <button type="button" id="guia-fechar" aria-label="Fechar">✕</button>
+    </div>
+    <div class="abas" role="tablist">
+      <button type="button" role="tab" id="aba-android" aria-selected="true">🤖 Android</button>
+      <button type="button" role="tab" id="aba-iphone" aria-selected="false">🍎 iPhone</button>
+    </div>
+    <div class="guia-corpo">
+      <div id="aviso-navegador" class="aviso-app" hidden>
+        Você abriu pelo Instagram, Facebook ou outro aplicativo. Primeiro abra esta página no navegador:
+        toque nos <span class="icone-inline">⋯</span> no canto da tela e escolha <strong>“Abrir no navegador”</strong>.
+      </div>
+      <div id="passos-android">
+        <button type="button" class="instalar-ja" id="instalar-ja" hidden>Instalar agora com um toque</button>
+        <ol>
+          <li><div>Abra esta página no <strong>Google Chrome</strong>.</div></li>
+          <li><div>Toque nos <span class="icone-inline">⋮</span> três pontinhos, no canto de cima da tela.</div></li>
+          <li><div>Toque em <strong>“Instalar app”</strong> ou <strong>“Adicionar à tela inicial”</strong>.</div></li>
+          <li><div>Confirme em <strong>“Instalar”</strong>. O ícone do salão aparece junto dos seus aplicativos.</div></li>
+        </ol>
+      </div>
+      <div id="passos-iphone" hidden>
+        <ol>
+          <li><div>Abra esta página no <strong>Safari</strong> (o navegador com a bússola azul).</div></li>
+          <li><div>Toque no botão <strong>Compartilhar</strong> <span class="icone-inline">⬆️</span>, na barra de baixo
+            (no iPad, fica no alto da tela).</div></li>
+          <li><div>Role a lista para baixo e toque em <strong>“Adicionar à Tela de Início”</strong> <span class="icone-inline">＋</span>.</div></li>
+          <li><div>Toque em <strong>“Adicionar”</strong>, no canto de cima. O ícone do salão aparece na tela inicial.</div></li>
+        </ol>
+      </div>
+      <p class="guia-final">Depois é só abrir pelo ícone para agendar com um toque. 😊</p>
+    </div>
+  </dialog>
 
   
   <section class="cartao">
@@ -129,26 +183,53 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
 <script>
 (function () {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  const caixa = document.getElementById("instalar"), botao = document.getElementById("instalar-botao");
+  const $ = id => document.getElementById(id);
+  const caixa = $("instalar"), guia = $("guia");
+  const ua = navigator.userAgent;
+  const ehIphone = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const ehAndroid = /android/i.test(ua);
+  const dentroDeApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|Twitter|LinkedInApp|Snapchat/i.test(ua);
   const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let pedido = null;
+
+  function aba(qual) {
+    const android = qual === "android";
+    $("aba-android").setAttribute("aria-selected", android);
+    $("aba-iphone").setAttribute("aria-selected", !android);
+    $("passos-android").hidden = !android;
+    $("passos-iphone").hidden = android;
+  }
+  $("aba-android").addEventListener("click", () => aba("android"));
+  $("aba-iphone").addEventListener("click", () => aba("iphone"));
+  $("guia-fechar").addEventListener("click", () => guia.close());
+  guia.addEventListener("click", e => { if (e.target === guia) guia.close(); });  // toque fora fecha
+
+  function abrirGuia() {
+    aba(ehIphone ? "iphone" : "android");
+    $("aviso-navegador").hidden = !dentroDeApp;
+    $("instalar-ja").hidden = !pedido;
+    if (guia.showModal) guia.showModal(); else guia.setAttribute("open", "");
+  }
+  $("instalar-botao").addEventListener("click", abrirGuia);
+  $("instalar-ja").addEventListener("click", async () => {
+    if (!pedido) return;
+    pedido.prompt();
+    const r = await pedido.userChoice;
+    pedido = null;
+    if (r.outcome === "accepted") { guia.close(); caixa.style.display = "none"; }
+  });
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedido = e; });  // Android/Chrome
+  addEventListener("appinstalled", () => { caixa.style.display = "none"; });
+
   let dispensou = false;
   try { dispensou = localStorage.getItem("instalar-fechado") === "1"; } catch (e) {}
-  if (instalado || dispensou) return;
-  document.getElementById("instalar-fechar").addEventListener("click", () => {
+  $("instalar-fechar").addEventListener("click", () => {
     caixa.style.display = "none";
     try { localStorage.setItem("instalar-fechado", "1"); } catch (e) {}
   });
-  let pedido = null;
-  addEventListener("beforeinstallprompt", e => {   // Android / Chrome
-    e.preventDefault(); pedido = e; caixa.style.display = "flex";
-  });
-  botao.addEventListener("click", async () => {
-    if (!pedido) return;
-    pedido.prompt(); await pedido.userChoice; pedido = null; caixa.style.display = "none";
-  });
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {  // iPhone: o Safari não tem botão automático
-    document.getElementById("instalar-dica").textContent = "Toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.";
-    botao.style.display = "none"; caixa.style.display = "flex";
+  if (!instalado && !dispensou) {
+    if (!ehIphone && !ehAndroid) $("instalar-dica").textContent = "Abra este endereço no celular para instalar.";
+    caixa.style.display = "flex";
   }
 })();
 </script>
