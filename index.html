@@ -55,6 +55,24 @@ footer{text-align:center;color:var(--suave);font-size:.85rem}
 .acoes a{display:block;text-align:center;padding:12px;border:1px solid var(--borda);border-radius:12px;color:var(--texto);text-decoration:none}
 .acoes a.tg{background:var(--tg);color:#fff;border-color:var(--tg)}
 .carregando{color:var(--suave)}
+#chat-bolha{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;align-items:center;gap:6px;padding:12px 16px;border:0;border-radius:999px;background:var(--marca);color:#fff;font:inherit;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+#chat-bolha[hidden]{display:none}
+#chat{position:fixed;right:12px;bottom:12px;z-index:21;width:min(380px,calc(100% - 24px));height:min(540px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--cartao);border:1px solid var(--borda);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden}
+#chat[hidden]{display:none}
+#chat header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--marca);color:#fff}
+#chat header button{background:none;border:0;color:#fff;font-size:1.1rem;cursor:pointer}
+#chat-msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:85%;padding:9px 12px;border-radius:14px;line-height:1.4;white-space:pre-wrap}
+.msg.ela{align-self:flex-start;background:var(--fundo);border-bottom-left-radius:4px}
+.msg.eu{align-self:flex-end;background:var(--marca);color:#fff;border-bottom-right-radius:4px}
+.msg.digitando{color:var(--suave);font-style:italic}
+.msg-acao{align-self:flex-start;padding:10px 14px;border:0;border-radius:12px;background:var(--tg);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#chat-sugestoes{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+#chat-sugestoes button{padding:7px 10px;border:1px solid var(--borda);border-radius:999px;background:var(--fundo);color:var(--texto);font:inherit;font-size:.85rem;cursor:pointer}
+#chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--borda)}
+#chat-form input{flex:1;padding:11px 12px;border:1px solid var(--borda);border-radius:12px;font:inherit;background:var(--fundo);color:var(--texto)}
+#chat-form button{width:44px;border:0;border-radius:12px;background:var(--marca);color:#fff;font-size:1.1rem;cursor:pointer}
+footer{padding-bottom:70px}
 #instalar{display:none;align-items:center;gap:12px}
 #instalar img{width:44px;height:44px;border-radius:10px}
 #instalar .txt{flex:1;font-size:.95rem}
@@ -334,7 +352,85 @@ dialog#guia::backdrop{background:rgba(0,0,0,.45)}
         `${r.servico} · ${r.quando} · ${r.preco}`, el("br"), el("small", { texto: `Número do agendamento: #${r.id}` })]),
       el("div", { class: "acoes" }, acoes));
   }
+  // Atalho usado pela assistente: abre direto os horários de um dia
+  window.agendarDireto = async (profId, servId, data) => {
+    try {
+      const d = await api("/api/catalogo");
+      const p = d.profissionais.find(x => x.id === profId);
+      const sv = p && p.servicos.find(x => x.id === servId);
+      if (!sv) return servicos();
+      estado.prof = p; estado.servico = sv; estado.data = data;
+      const dt = new Date(data + "T12:00:00");
+      estado.rotulo = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][dt.getDay()] + " " + data.slice(8, 10) + "/" + data.slice(5, 7);
+      document.getElementById("agendar-site").scrollIntoView({ behavior: "smooth" });
+      horarios();
+    } catch (e) { servicos(); }
+  };
   servicos();
+})();
+</script>
+
+
+<button id="chat-bolha" type="button" aria-label="Abrir a assistente">💬<span>Dúvidas?</span></button>
+<section id="chat" aria-label="Assistente virtual" hidden>
+  <header><strong>Assistente do Salão</strong><button type="button" id="chat-fechar" aria-label="Fechar">✕</button></header>
+  <div id="chat-msgs" aria-live="polite"></div>
+  <div id="chat-sugestoes"></div>
+  <form id="chat-form"><input id="chat-texto" maxlength="300" autocomplete="off" placeholder="Escreva sua dúvida..."><button aria-label="Enviar">➤</button></form>
+</section>
+<script>
+(function () {
+  const API = "https://servidor.tail7ee50a.ts.net";
+  const $ = id => document.getElementById(id);
+  const bolha = $("chat-bolha"), caixa = $("chat"), msgs = $("chat-msgs"), form = $("chat-form"), campo = $("chat-texto");
+  let sessao;
+  try { sessao = sessionStorage.getItem("chat-sessao"); } catch (e) {}
+  if (!sessao) {
+    sessao = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+    try { sessionStorage.setItem("chat-sessao", sessao); } catch (e) {}
+  }
+  const balao = (quem, texto) => {
+    const b = document.createElement("div"); b.className = "msg " + quem; b.textContent = texto;
+    msgs.append(b); msgs.scrollTop = msgs.scrollHeight; return b;
+  };
+  let iniciou = false;
+  function abrir() {
+    caixa.hidden = false; bolha.hidden = true; campo.focus();
+    if (!iniciou) {
+      iniciou = true;
+      balao("ela", "Oi! 😊 Posso tirar dúvidas sobre serviços, preços e horários. Como posso ajudar?");
+      const sug = $("chat-sugestoes");
+      ["Quais serviços vocês fazem?", "Tem horário amanhã?", "Onde fica o salão?"].forEach(t => {
+        const c = document.createElement("button"); c.type = "button"; c.textContent = t;
+        c.addEventListener("click", () => { sug.replaceChildren(); enviar(t); }); sug.append(c);
+      });
+    }
+  }
+  bolha.addEventListener("click", abrir);
+  $("chat-fechar").addEventListener("click", () => { caixa.hidden = true; bolha.hidden = false; });
+  async function enviar(texto) {
+    balao("eu", texto);
+    const digitando = balao("ela digitando", "digitando...");
+    form.querySelector("button").disabled = true;
+    try {
+      const r = await fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessao, texto }) });
+      const d = await r.json().catch(() => ({}));
+      digitando.remove();
+      balao("ela", r.ok ? d.resposta : (d.erro || "Não consegui responder agora."));
+      if (r.ok && d.acao && d.acao.tipo === "agendar" && window.agendarDireto) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "msg-acao"; b.textContent = "📅 Ver horários e agendar";
+        b.addEventListener("click", () => { caixa.hidden = true; bolha.hidden = false;
+          window.agendarDireto(d.acao.profissional_id, d.acao.servico_id, d.acao.data); });
+        msgs.append(b); msgs.scrollTop = msgs.scrollHeight;
+      }
+    } catch (e) { digitando.remove(); balao("ela", "Sem conexão com o salão agora. Tente de novo em instantes."); }
+    form.querySelector("button").disabled = false;
+  }
+  form.addEventListener("submit", e => {
+    e.preventDefault(); const t = campo.value.trim(); if (!t) return;
+    campo.value = ""; $("chat-sugestoes").replaceChildren(); enviar(t);
+  });
 })();
 </script>
 
